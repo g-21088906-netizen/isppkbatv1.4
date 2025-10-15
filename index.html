@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISPPKbat — Guru Hebat v2.1 (Rubrik Lengkap, Guru & Murid)</title>
+<style>
+:root{--bg:#f6f9ff;--ink:#0b1b2b;--muted:#667085;--card:#fff;--border:#e6eef8;--accent:#2563eb}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+.container{max-width:1100px;margin:auto;padding:1rem}
+h1{margin:.2rem 0 1rem 0;font-size:1.45rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1rem;box-shadow:0 10px 24px rgba(15,40,90,.06);margin-bottom:1rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+label{display:flex;flex-direction:column;gap:.35rem;font-size:.95rem}
+input,select,button,textarea{font:inherit;border:1px solid var(--border);border-radius:.6rem;padding:.6rem .8rem}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.ghost{background:transparent}
+.hint{color:var(--muted);font-size:.9rem}
+.grid{display:grid;gap:.8rem}
+.item{border:1px solid var(--border);border-radius:12px;padding:.8rem}
+.item h4{margin:.1rem 0 .5rem 0}
+.subkri{display:flex;gap:.6rem;flex-wrap:wrap;margin:.35rem 0 .6rem}
+.subkri label{flex-direction:row;align-items:center;gap:.4rem}
+.scale{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.dot{width:34px;height:34px;border:1px solid var(--border);display:grid;place-items:center;border-radius:50%;cursor:pointer;background:#fff;position:relative}
+.dot.active{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.dot[title]{position:relative}
+.badge{display:inline-block;padding:.2rem .5rem;border:1px solid var(--border);border-radius:.5rem;background:#f8fafc}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+.kpi .box{background:#fff;border:1px solid var(--border);border-radius:10px;padding:.8rem}
+.kpi .big{font-size:1.5rem;font-weight:800}
+.progress{height:8px;background:#e5e7eb;border-radius:999px;overflow:hidden}
+.progress>div{height:100%;background:var(--accent)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{border-bottom:1px solid var(--border);padding:.55rem .6rem;text-align:left}
+.note{width:100%;min-height:70px}
+.rubmini{font-size:.9rem;color:#475569;background:#f1f5ff;border:1px dashed #c7d2fe;border-radius:8px;padding:.4rem .6rem;margin-top:.4rem}
+@media (max-width:900px){.kpi{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+@media print{body{background:#fff}.no-print{display:none!important}.card{box-shadow:none;border-color:#cfd7e6}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>ISPPKbat — <span class="hint">Guru Hebat v2.1 (Rubrik 1–5 + Mod Murid)</span></h1>
+
+<section class="card">
+<div class="row">
+<label>Nama Sekolah <input id="school" placeholder="cth: SK Contoh Jaya"></label>
+<label>Nama Guru/Pemerhati <input id="observer" placeholder="cth: Cikgu Aisyah"></label>
+<label>Tarikh <input id="date" type="date"></label>
+<label>Mod Instrumen
+<select id="mode">
+<option value="guru" selected>👩‍🏫 ISPPK — PdP Guru</option>
+<option value="murid">🧒 ISPPK — PdP Murid</option>
+</select>
+</label>
+</div>
+<div class="row" style="margin-top:.5rem">
+<button id="exportCsv" class="ghost">Eksport CSV</button>
+<button id="exportJson" class="ghost">Eksport JSON</button>
+<button id="importJson" class="ghost">Import JSON</button>
+<input id="fileJson" type="file" accept=".json,application/json" style="display:none">
+<button id="printBtn" class="primary">Cetak / PDF</button>
+<button id="reset" class="ghost">Reset</button>
+<span class="hint">Data disimpan automatik (peranti).</span>
+</div>
+</section>
+
+<section class="card">
+<div class="kpi">
+<div class="box"><div class="hint">Jumlah Item</div><div class="big" id="k_total">—</div></div>
+<div class="box"><div class="hint">Skor Maksimum</div><div class="big" id="k_max">—</div></div>
+<div class="box"><div class="hint">Jumlah Skor</div><div class="big" id="k_sum">0</div></div>
+<div class="box">
+<div class="hint">Peratus Pencapaian</div>
+<div class="big" id="k_pct">0%</div>
+<div class="progress" style="margin-top:.5rem"><div id="k_bar" style="width:0%"></div></div>
+<div class="hint" id="k_tier" style="margin-top:.35rem">—</div>
+</div>
+</div>
+</section>
+
+<section id="domains"></section>
+
+<section class="card">
+<strong>Lampiran & Nota Evidens</strong>
+<div class="row" style="margin-top:.6rem">
+<label>Lampir Foto/Fail (opsyenal) <input id="attach" type="file" multiple></label>
+<div id="filesList" class="hint" style="align-self:flex-end"></div>
+</div>
+<textarea id="evidence" class="note" placeholder="Contoh: foto hasil kerja / transkrip soalan / rubrik / link dsb."></textarea>
+</section>
+
+<section class="card">
+<strong>Ringkasan Domain</strong>
+<table class="tbl" style="margin-top:.6rem">
+<thead><tr><th>Domain</th><th>Item</th><th>Skor</th><th>% Domain</th></tr></thead>
+<tbody id="sumDomain"></tbody>
+</table>
+</section>
+</div>
+
+<script>
+const DEFAULT_RUBRIC = [
+'1 — Unsur asas belum jelas / tidak konsisten.',
+'2 — Unsur wujud tetapi minimum; memerlukan bimbingan rapat.',
+'3 — Memadai & konsisten pada tahap sederhana.',
+'4 — Baik, mantap dan kebanyakan indikator dipenuhi.',
+'5 — Cemerlang; bukti kukuh & amalan teladan.'
+];
+
+// Rubrik khusus per item (rujuk dokumen ISPPK; diringkaskan agar padat)
+const RUBRICS = {
+'1.1': [
+'Objektif/SP tidak spesifik; tiada aras masa.',
+'Objektif/SP ada tetapi kabur / kurang ukur.',
+'Objektif jelas dengan aras; unsur KBAT disebut.',
+'Objektif sangat jelas, indikator ukur nyata & realistik.',
+'Objektif teladan; sejajar DSKP & indikator boleh disahkan.'
+],
+'1.2': [
+'Penilaian tidak selari objektif / tiada instrumen.',
+'Instrumen asas tetapi keselarasan lemah.',
+'Instrumen selari objektif; ada bukti/evidens.',
+'Rubrik/indikator lengkap & digunakan.',
+'Penilaian sangat sejajar; triangulasi evidens telus.'
+],
+'1.3': [
+'Aktiviti berpusat guru; tiada inkuiri.',
+'Inkuiri wujud tapi terhad; kolaborasi minima.',
+'Aktiviti murid sejajar objektif; kolaborasi berlaku.',
+'Inkuiri/pembezaan jelas; pengayaan/pemulihan ada.',
+'Amalan terbaik; pembelajaran aktif, adil & inklusif.'
+],
+'2.1': [
+'Tiada pencetus minda / kaitan pengalaman.',
+'Pencetus wujud tetapi kurang relevan.',
+'Pencetus relevan; aktifkan pengetahuan sedia ada.',
+'Pencetus kuat; soalan aras tinggi dicetus awal.',
+'Pencetus berimpak; murid memimpin idea awal.'
+],
+'2.2': [
+'Soalan rendah aras; dominasi guru.',
+'Ada variasi aras tetapi kurang susulan.',
+'Menyoal KBAT dengan teknik menunggu.',
+'Dialog dua hala; majoriti murid terlibat.',
+'Wacana ilmiah; murid menyoal & mempertahan hujah.'
+],
+'2.3': [
+'Tiada scaffolding/pembezaan.',
+'Bimbingan asas; tidak konsisten.',
+'Scaffolding jelas; tugasan ikut aras.',
+'Pembezaan mantap; bukti kemajuan individu.',
+'Peribadikan pembelajaran; kemajuan optimum.'
+],
+'2.4': [
+'Tiada alat berfikir.',
+'Alat dipilih tetapi tidak tepat/jarang.',
+'Alat sesuai & dipandu langkah demi langkah.',
+'Hasil menggunakan alat diperjelas/diterangkan.',
+'Alat jadi budaya; refleksi berasaskan alat.'
+],
+'2.5': [
+'Tiada pentaksiran semasa PdP.',
+'Pemerhatian berlaku tetapi tiada maklum balas.',
+'Maklum balas diberi & ubah suai aktiviti asas.',
+'Evidens digunakan untuk intervensi segera.',
+'Kitaran taksir-balas-ubahsuai teladan; data telus.'
+],
+'3.1': [
+'Tiada refleksi / tidak guna bukti.',
+'Refleksi umum; bukti lemah.',
+'Refleksi guna bukti & cadang tindakan.',
+'Tindakan susulan dirancang jelas.',
+'Refleksi mendalam; penambahbaikan berterusan.'
+],
+'3.2': [
+'Tiada perancangan susulan.',
+'Ada susulan tetapi kabur.',
+'Langkah seterusnya dinyatakan.',
+'Penyesuaian kaedah/BBM dirancang.',
+'Rancangan kesinambungan sistematik & berimpak.'
+],
+// Rubrik Murid (contoh)
+'A1': [
+'Aplikasi tidak tepat.',
+'Aplikasi asas dengan bantuan.',
+'Aplikasi sesuai dalam konteks baharu.',
+'Aplikasi mantap dengan justifikasi.',
+'Aplikasi kreatif & berimpak.'
+],
+'A2': [
+'Analisis lemah; inferens tidak sah.',
+'Analisis asas; inferens terbimbing.',
+'Analisis munasabah; inferens logik.',
+'Analisis mendalam; pelbagai bukti.',
+'Analisis canggih; hipotesis berasas kukuh.'
+],
+'B1': [
+'Tiada kriteria; penilaian rawak.',
+'Guna sebahagian kriteria.',
+'Guna kriteria asas; rumusan tepat.',
+'Ulasan kritikal + cadangan baik pulih.',
+'Penilaian menyeluruh; triangulasi bukti.'
+],
+'B2': [
+'Idea terhad/meniru.',
+'Idea asli tetapi longgar.',
+'Idea baharu praktikal.',
+'Produk kreatif & meyakinkan.',
+'Inovasi cemerlang/transfer idea.'
+],
+'C1': [
+'Kolaborasi lemah.',
+'Peranan tidak seimbang.',
+'Peranan diagih & akauntabiliti asas.',
+'Kolaborasi mantap & saling menyokong.',
+'Pasukan berprestasi tinggi.'
+],
+'C2': [
+'Komunikasi kabur.',
+'Komunikasi asas; respons terhad.',
+'Hujah jelas; visual sesuai.',
+'Menangani soalan dengan yakin.',
+'Pembentangan sangat meyakinkan.'
+],
+'D1': [
+'Tiada refleksi.',
+'Refleksi umum.',
+'Refleksi berasaskan evidens.',
+'Tindakan susulan jelas.',
+'Refleksi mendalam & berterusan.'
+],
+'D2': [
+'Tidak guna alat berfikir.',
+'Guna alat asas.',
+'Alat sesuai & betul.',
+'Alat menyokong hujah/refleksi.',
+'Alat dimanfaatkan secara matang.'
+]
+};
+
+const INSTRUMENTS = {
+guru:{
+max:50,
+domains:[
+{key:'D1',name:'PERANCANGAN',items:[
+{code:'1.1',title:'Objektif PdP bercirikan KBAT, sejajar kurikulum & aras murid',
+subs:['Nyata hasil pembelajaran (SP/Objektif) spesifik','Merujuk kandungan DSKP/Standard','Aras & masa realistik','Unsur KBAT dinyatakan','Indikator kejayaan boleh diukur']},
+{code:'1.2',title:'Reka bentuk penilaian sejajar objektif & aktiviti',
+subs:['Instrumen/kaedah dinyatakan','Rubrik/indikator wujud','Selaras SP & objektif','Evidens yang diharapkan']},
+{code:'1.3',title:'Aktiviti berpusatkan murid sejajar objektif',
+subs:['Inkuiri/penyelesaian masalah','Perbincangan/kollaborasi','Pengayaan & pemulihan','Sumber/BBM']} ]},
+{key:'D2',name:'PELAKSANAAN',items:[
+{code:'2.1',title:'Pencetus minda & pengaitan pengalaman murid',subs:['Pencetus relevan','Aktifkan skemata','Soalan aras tinggi']},
+{code:'2.2',title:'Penyoalan & dialog KBAT',subs:['Pelbagai aras','Teknik menunggu/menyiasat','Libatkan majoriti murid']},
+{code:'2.3',title:'Bimbingan, scaffolding & pembezaan',subs:['Contoh/penunjuk','Sokong langkah demi langkah','Pembezaan aras/tugasan']},
+{code:'2.4',title:'Alat berfikir (peta i-Think dsb.)',subs:['Pilih alat tepat','Bimbing langkah','Hasil diterangkan','Refleksi guna alat']},
+{code:'2.5',title:'Pentaksiran semasa pelaksanaan',subs:['Pemerhatian/diagnostik','Maklum balas segera','Ubah suai berdasarkan evidens']} ]},
+{key:'D3',name:'REFLEKSI',items:[
+{code:'3.1',title:'Refleksi berdasarkan bukti & penambahbaikan',subs:['Rujuk bukti','Kenal jurang','Tindakan susulan']},
+{code:'3.2',title:'Perancangan susulan / kesinambungan pembelajaran',subs:['Langkah seterusnya','Penyesuaian kaedah/BBM']} ]}
+]
+},
+murid:{
+max:40,
+domains:[
+{key:'M1',name:'PENERAPAN KBAT',items:[
+{code:'A1',title:'Mengaplikasi pengetahuan dalam situasi baharu',subs:['Strategi sesuai','Justifikasi pilihan']},
+{code:'A2',title:'Menganalisis maklumat & membuat inferens',subs:['Kenal corak/perhubungan','Hipotesis munasabah']} ]},
+{key:'M2',name:'AMALAN KBAT',items:[
+{code:'B1',title:'Menilai idea/produk dengan kriteria',subs:['Guna rubrik/kriteria','Ulasan kritikal']},
+{code:'B2',title:'Mencipta idea/produk asli',subs:['Gabungan kreatif','Kebolehlaksanaan']} ]},
+{key:'M3',name:'KOLABORASI & KOMUNIKASI',items:[
+{code:'C1',title:'Kolaborasi & penyertaan',subs:['Agihan peranan','Akauntabiliti kumpulan']},
+{code:'C2',title:'Komunikasi & pembentangan',subs:['Hujah/visual jelas','Menangani soalan']} ]},
+{key:'M4',name:'REFLEKSI MURID',items:[
+{code:'D1',title:'Refleksi kendiri berdasarkan evidens',subs:['Kekuatan/penambahbaikan','Tindakan susulan']},
+{code:'D2',title:'Penggunaan alat berfikir dalam refleksi',subs:['Memilih alat sesuai','Bukti melalui alat']} ]}
+]
+}
+};
+
+const $=id=>document.getElementById(id);
+const KEY='isppkbat_v21_rub';
+let state = load() || { meta:{school:'',observer:'',date:new Date().toISOString().slice(0,10),mode:'guru'}, scores:{}, checks:{}, evidence:'', files:[] };
+
+$('date').value=state.meta.date; $('school').value=state.meta.school||''; $('observer').value=state.meta.observer||''; $('mode').value=state.meta.mode||'guru';
+$('evidence').value=state.evidence||''; renderFilesList(); buildDomains();
+['school','observer'].forEach(id=>$(id).addEventListener('input',()=>{state.meta[id]=$('#'+id).value; save();}));
+$('date').addEventListener('change',()=>{state.meta.date=$('date').value; save();});
+$('mode').addEventListener('change',()=>{state.meta.mode=$('mode').value; save(); buildDomains();});
+$('attach').addEventListener('change',e=>{state.files=[...e.target.files].map(f=>f.name); save(); renderFilesList();});
+$('reset').onclick=()=>{ if(confirm('Padam semua skor & nota?')){ state.scores={}; state.checks={}; state.evidence=''; state.files=[]; $('evidence').value=''; $('attach').value=''; renderFilesList(); buildDomains(); save(); } };
+$('evidence').addEventListener('input',()=>{ state.evidence=$('evidence').value; save(); });
+$('exportJson').onclick=()=>download(JSON.stringify(state,null,2),'isppkbat.json','application/json');
+$('importJson').onclick=()=>$('fileJson').click();
+$('fileJson').addEventListener('change',e=>{const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{try{state=JSON.parse(String(r.result||'')); persistAndRebuild();}catch(_){alert('Fail JSON tidak sah.')}}; r.readAsText(f);});
+$('exportCsv').onclick=()=>exportCSV();
+$('printBtn').onclick=()=>window.print();
+
+function buildDomains(){
+const host=$('domains'); host.innerHTML='';
+const inst=INSTRUMENTS[state.meta.mode];
+$('k_total').textContent=inst.domains.reduce((a,d)=>a+d.items.length,0);
+$('k_max').textContent=inst.max;
+
+inst.domains.forEach(dom=>{
+const sec=document.createElement('section'); sec.className='card';
+sec.innerHTML=`<h3>${dom.key} — ${dom.name}</h3>`;
+const grid=document.createElement('div'); grid.className='grid';
+dom.items.forEach(it=>{
+const box=document.createElement('div'); box.className='item';
+const scaleId='scale-'+it.code;
+const rub = RUBRICS[it.code] || DEFAULT_RUBRIC;
+box.innerHTML = `
+<h4>${it.code} ${it.title}</h4>
+${it.subs?.length? `<div class="subkri">${it.subs.map((s,i)=>`<label><input type="checkbox" data-check="${it.code}" data-idx="${i}"> ${s}</label>`).join('')}</div>`:''}
+<div class="scale" id="${scaleId}" data-code="${it.code}">
+<span class="hint">Skor:</span>
+${[1,2,3,4,5].map(n=>`<div class="dot" data-v="${n}" title="${rub[n-1].replace(/"/g,'&quot;')}">${n}</div>`).join('')}
+</div>
+<div class="rubmini" id="mini-${it.code}" style="display:none"></div>
+`;
+grid.appendChild(box);
+});
+sec.appendChild(grid); host.appendChild(sec);
+});
+
+// handlers + restore
+document.querySelectorAll('.scale').forEach(sc=>{
+const code=sc.getAttribute('data-code');
+sc.querySelectorAll('.dot').forEach(d=>{
+d.addEventListener('click',()=>{
+state.scores[code]=+d.getAttribute('data-v'); save(); paintScale(sc, state.scores[code]); showMiniRubric(code);
+updateTotals();
+});
+});
+paintScale(sc, state.scores[code]||0); showMiniRubric(code);
+});
+document.querySelectorAll('[data-check]').forEach(ch=>{
+const code=ch.getAttribute('data-check'), idx=+ch.getAttribute('data-idx');
+ch.checked=(state.checks[code]||[])[idx]||false;
+ch.addEventListener('change',()=>{ if(!state.checks[code]) state.checks[code]=[]; state.checks[code][idx]=ch.checked; save();});
+});
+
+updateTotals(); renderDomainSummary();
+}
+function showMiniRubric(code){
+const el=$('mini-'+code); if(!el) return;
+const v=+state.scores[code]||0;
+if(!v){ el.style.display='none'; el.textContent=''; return; }
+const rub=(RUBRICS[code]||DEFAULT_RUBRIC)[v-1];
+el.textContent = rub; el.style.display='block';
+}
+function paintScale(sc,val){ sc.querySelectorAll('.dot').forEach(el=>el.classList.toggle('active', +el.getAttribute('data-v')===val)); }
+function updateTotals(){
+const inst=INSTRUMENTS[state.meta.mode];
+const sum=Object.values(state.scores).reduce((a,b)=>a+(+b||0),0);
+const pct=Math.round((sum/inst.max)*100)||0;
+$('k_sum').textContent=sum; $('k_pct').textContent=pct+'%'; $('k_bar').style.width=pct+'%';
+$('k_tier').textContent=tierText(pct);
+renderDomainSummary();
+}
+function tierText(p){ if(p<=40)return'Tidak memenuhi minimum'; if(p<=50)return'Minimum'; if(p<=60)return'Sederhana'; if(p<=80)return'Baik'; return'Cemerlang'; }
+function renderDomainSummary(){
+const inst=INSTRUMENTS[state.meta.mode];
+const tb=$('sumDomain'); tb.innerHTML='';
+inst.domains.forEach(dom=>{
+const codes=dom.items.map(x=>x.code);
+const sum=codes.map(c=>+state.scores[c]||0).reduce((a,b)=>a+b,0);
+const max=dom.items.length*5, pct=Math.round(sum/max*100)||0;
+const tr=document.createElement('tr'); tr.innerHTML=`<td>${dom.name}</td><td>${dom.items.length}</td><td>${sum}/${max}</td><td>${pct}%</td>`; tb.appendChild(tr);
+});
+}
+function renderFilesList(){ $('filesList').textContent=(state.files&&state.files.length)?('Lampiran: '+state.files.join(', ')):'— tiada lampiran'; }
+function exportCSV(){
+const inst=INSTRUMENTS[state.meta.mode]; const lines=[];
+lines.push(['tarikh','sekolah','pemerhati','mode','domain','kod','item','skor','rubrik','checkbox_on','nota'].map(csvEsc).join(','));
+inst.domains.forEach(dom=>{
+dom.items.forEach(it=>{
+const s=+state.scores[it.code]||0, rub=(RUBRICS[it.code]||DEFAULT_RUBRIC)[(s||1)-1]||'';
+const checks=(state.checks[it.code]||[]).reduce((a,v,i)=>v?[...a,it.subs[i]]:a,[]).join(' | ');
+lines.push([state.meta.date,state.meta.school,state.meta.observer,state.meta.mode,dom.name,it.code,it.title,s,rub,checks,state.evidence||''].map(csvEsc).join(','));
+});
+});
+const sum=Object.values(state.scores).reduce((a,b)=>a+(+b||0),0); const pct=Math.round((sum/inst.max)*100)||0;
+lines.push(['','','','','JUMLAH','','',sum,`Peratus=${pct}% | Tahap=${tierText(pct)}`,'',state.evidence||''].map(csvEsc).join(','));
+download(lines.join('\n'),`isppk_${state.meta.mode}_${state.meta.date}.csv`,'text/csv;charset=utf-8');
+}
+function download(content,filename,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type:type||'text/plain'})); a.download=filename; a.click(); URL.revokeObjectURL(a.href); }
+function csvEsc(s){s=s==null?'':String(s); return /[",\n]/.test(s)?('"'+s.replace(/"/g,'""')+'"'):s;}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function load(){ try{return JSON.parse(localStorage.getItem(KEY)||'');}catch(e){return null} }
+function persistAndRebuild(){ save(); $('date').value=state.meta.date; $('school').value=state.meta.school||''; $('observer').value=state.meta.observer||''; $('mode').value=state.meta.mode||'guru'; $('evidence').value=state.evidence||''; renderFilesList(); buildDomains(); }
+</script>
+</body>
+</html>
